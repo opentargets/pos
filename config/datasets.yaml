@@ -3,47 +3,38 @@ opensearch:
   croissant:
     index: downloads
     id_value: croissant
-    input_dir: output/croissant
     mappings: config/opensearch/default.json
     output_dir: croissant
   facet_search_disease:
     index: facet_search_disease
-    input_dir: view/search_facet_disease
     mappings: config/opensearch/facet_search.json
     output_dir: search_facet_disease
   facet_search_target:
     index: facet_search_target
-    input_dir: view/search_facet_target
     mappings: config/opensearch/facet_search.json
     output_dir: search_facet_target
   indication:
     index: indication
-    input_dir: output/drug_indication
     mappings: config/opensearch/default.json
     output_dir: drug_indication
   search_disease:
     index: search_disease
-    input_dir: view/search_disease
     mappings: config/opensearch/search.json
     output_dir: search_disease
   search_drug:
     index: search_drug
-    input_dir: view/search_drug
     mappings: config/opensearch/search.json
     output_dir: search_drug
   search_study:
     index: search_study
-    input_dir: view/search_study
     mappings: config/opensearch/search.json
     output_dir: search_study
   search_target:
     index: search_target
-    input_dir: view/search_target
     mappings: config/opensearch/search.json
     output_dir: search_target
   search_variant:
     index: search_variant
-    input_dir: view/search_variant
     mappings: config/opensearch/search.json
     output_dir: search_variant
 clickhouse:

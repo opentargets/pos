@@ -64,6 +64,9 @@ steps:
     - name: sync_bucket etl view files
       source: ${data_source}/view
       destination: ${local_data}/view
+    - name: sync_bucket opensearch json files
+      source: ${data_source}/export
+      destination: ${prepared_data}
     # ot croissant
     - name: ot_croissant generate release metadata
       requires:
@@ -84,7 +87,7 @@ steps:
     - name: explode prep and load all datasets
       requires:
         - sync_bucket etl output files
-        - sync_bucket etl view files
+        - sync_bucket opensearch json files
         - ot_croissant generate release metadata
         - open_search_start data loading instance
       foreach: &opensearch_datasets
@@ -97,14 +100,7 @@ steps:
         - search_target
         - search_variant
       do:
-        - name: explode_data_prep ${each}
-          dataset: ${each}
-          parquet_parent: ${local_data}
-          json_parent: ${prepared_data}
-          step: opensearch
         - name: open_search_create_index ${each}
-          requires:
-            - explode_data_prep ${each}
           dataset: ${each}
           prefix: ${database_namespace}
         - name: open_search_load dataset ${each}
@@ -343,9 +339,9 @@ steps:
     - name: sync_bucket etl output files
       source: ${data_source}/output
       destination: ${local_data}/output
-    - name: sync_bucket etl view files
-      source: ${data_source}/view
-      destination: ${local_data}/view
+    - name: sync_bucket opensearch json files
+      source: ${data_source}/export
+      destination: ${prepared_data}
     - name: ot_croissant generate release metadata
       requires:
         - sync_bucket etl output files
@@ -364,19 +360,12 @@ steps:
     - name: explode prep and load all datasets
       requires:
         - sync_bucket etl output files
-        - sync_bucket etl view files
+        - sync_bucket opensearch json files
         - ot_croissant generate release metadata
         - open_search_start data loading instance
       foreach: *opensearch_datasets
       do:
-        - name: explode_data_prep ${each}
-          dataset: ${each}
-          parquet_parent: ${local_data}
-          json_parent: ${prepared_data}
-          step: opensearch
         - name: open_search_create_index ${each}
-          requires:
-            - explode_data_prep ${each}
           dataset: ${each}
           prefix: ${database_namespace}
         - name: open_search_load dataset ${each}
@@ -447,23 +436,9 @@ steps:
       source: /mnt/opensearch
       destination: disk_images/opensearch.tgz
   opensearch_prep_all:
-    - name: sync_bucket pipeline output files
-      source: ${data_source}/output
-      destination: ${local_data}/output
-    - name: sync_bucket pipeline view files
-      source: ${data_source}/view/
-      destination: ${local_data}/view
-    - name: explode prep all datasets
-      requires:
-        - sync_bucket pipeline output files
-        - sync_bucket pipeline view files
-      foreach: *opensearch_datasets
-      do:
-        - name: explode_data_prep ${each}
-          dataset: ${each}
-          parquet_parent: ${local_data}
-          json_parent: ${prepared_data}
-          step: opensearch
+    - name: sync_bucket opensearch json files
+      source: ${data_source}/export
+      destination: ${prepared_data}
   opensearch_load_all:
     - name: open_search_start data loading instance
       volume_data: ${opensearch_data}
