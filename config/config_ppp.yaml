@@ -2,17 +2,17 @@
 # Platform Output Support Configuration File - PPP
 work_path: ./work
 log_level: DEBUG
-release_uri: gs://open-targets-pipeline-runs/vh/ppp-2609-1 # e.g gs://open-targets-pipeline-runs/szsz/25.06-testrun-4
+release_uri: gs://open-targets-pipeline-runs/ds/ppp-2612-2 # e.g gs://open-targets-pipeline-runs/szsz/25.06-testrun-4
 scratchpad:
   # ================================= SET THESE VALUES ====================================
-  release: '26.09' # e.g. 25.12
-  data_source: gs://open-targets-pipeline-runs/vh/ppp-2609-1 # same as release_uri
-  database_namespace: ppp2609 # e.g. ppp2603
+  release: '26.12' # e.g. 25.12
+  data_source: gs://open-targets-pipeline-runs/ds/ppp-2612-2 # same as release_uri
+  database_namespace: ppp2612 # e.g. ppp2603
   # Google disk snapshot variables
-  opensearch_disk_name: ppp-2609-os-rc2
-  opensearch_disk_snapshot_name: ppp-2609-os-rc2
-  clickhouse_disk_name: ppp-2609-ch-rc2
-  clickhouse_disk_snapshot_name: ppp-2609-ch-rc2
+  opensearch_disk_name: ppp-2612-os-rc1
+  opensearch_disk_snapshot_name: ppp-2612-os-rc1
+  clickhouse_disk_name: ppp-2612-ch-rc1
+  clickhouse_disk_snapshot_name: ppp-2612-ch-rc1
   # Compact disks (size in GB): the data is rsynced to these smaller disks and they are snapshotted
   # instead, so the snapshot can be restored to a disk just big enough. They are created by terraform
   # as "<disk_name>-compact". Must fit the final database data. Leave empty to snapshot the data disks directly.
@@ -55,6 +55,9 @@ steps:
     - name: sync_bucket etl view files
       source: ${data_source}/view
       destination: ${local_data}/view
+    - name: sync_bucket opensearch json files
+      source: ${data_source}/export
+      destination: ${prepared_data}
     # ot croissant
     - name: ot_croissant generate release metadata
       requires:
@@ -75,7 +78,7 @@ steps:
     - name: explode prep and load all datasets
       requires:
         - sync_bucket etl output files
-        - sync_bucket etl view files
+        - sync_bucket opensearch json files
         - ot_croissant generate release metadata
         - open_search_start data loading instance
       foreach: &opensearch_datasets
@@ -88,14 +91,7 @@ steps:
         - search_target
         - search_variant
       do:
-        - name: explode_data_prep ${each}
-          dataset: ${each}
-          parquet_parent: ${local_data}
-          json_parent: ${prepared_data}
-          step: opensearch
         - name: open_search_create_index ${each}
-          requires:
-            - explode_data_prep ${each}
           dataset: ${each}
           prefix: ${database_namespace}
         - name: open_search_load dataset ${each}
@@ -319,9 +315,9 @@ steps:
     - name: sync_bucket etl output files
       source: ${data_source}/output
       destination: ${local_data}/output
-    - name: sync_bucket etl view files
-      source: ${data_source}/view
-      destination: ${local_data}/view
+    - name: sync_bucket opensearch json files
+      source: ${data_source}/export
+      destination: ${prepared_data}
     - name: ot_croissant generate release metadata
       requires:
         - sync_bucket etl output files
@@ -340,19 +336,12 @@ steps:
     - name: explode prep and load all datasets
       requires:
         - sync_bucket etl output files
-        - sync_bucket etl view files
+        - sync_bucket opensearch json files
         - ot_croissant generate release metadata
         - open_search_start data loading instance
       foreach: *opensearch_datasets
       do:
-        - name: explode_data_prep ${each}
-          dataset: ${each}
-          parquet_parent: ${local_data}
-          json_parent: ${prepared_data}
-          step: opensearch
         - name: open_search_create_index ${each}
-          requires:
-            - explode_data_prep ${each}
           dataset: ${each}
           prefix: ${database_namespace}
         - name: open_search_load dataset ${each}
@@ -423,23 +412,9 @@ steps:
       source: /mnt/opensearch
       destination: disk_images/opensearch.tgz
   opensearch_prep_all:
-    - name: sync_bucket pipeline output files
-      source: ${data_source}/output
-      destination: ${local_data}/output
-    - name: sync_bucket pipeline view files
-      source: ${data_source}/view/
-      destination: ${local_data}/view
-    - name: explode prep all datasets
-      requires:
-        - sync_bucket pipeline output files
-        - sync_bucket pipeline view files
-      foreach: *opensearch_datasets
-      do:
-        - name: explode_data_prep ${each}
-          dataset: ${each}
-          parquet_parent: ${local_data}
-          json_parent: ${prepared_data}
-          step: opensearch
+    - name: sync_bucket opensearch json files
+      source: ${data_source}/export
+      destination: ${prepared_data}
   opensearch_load_all:
     - name: open_search_start data loading instance
       volume_data: ${opensearch_data}
