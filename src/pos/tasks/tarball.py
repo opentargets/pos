@@ -5,7 +5,6 @@ from pathlib import Path
 
 from loguru import logger
 from otter.manifest.model import Artifact
-from otter.storage.synchronous.handle import StorageHandle
 from otter.task.model import Spec, Task, TaskContext
 from otter.task.task_reporter import report
 from otter.util.errors import OtterError
@@ -46,14 +45,15 @@ class Tarball(Task):
         try:
             tar(self.source, self.local_path)
         except subprocess.CalledProcessError as e:
-            raise TarballError(f'failed to create tarball: {e.stderr.decode()}')
+            raise TarballError(f'failed to create tarball: {e.stderr}')
 
         # upload the result to remote storage
         if self.remote_uri:
             logger.debug(f'uploading tarball to {self.remote_uri}')
-            s = StorageHandle(self.local_path)
-            d = StorageHandle(self.remote_uri)
-            s.copy_to(d)
+            try:
+                upload(self.local_path, self.remote_uri)
+            except subprocess.CalledProcessError as e:
+                raise TarballError(f'failed to upload tarball: {e.stderr}')
             logger.debug('upload successful')
         self.artifacts = [Artifact(source=str(self.source), destination=str(self.destination))]
         return self
@@ -69,4 +69,27 @@ def tar(source: Path | str, destination: Path | str) -> None:
         destination: The path of the tarball to create
     """
     logger.debug(f'archiving {source} to {destination}')
-    subprocess.run(['tar', '--use-compress-program=pigz', '-cf', str(destination), '-C', str(source), '.'], check=True)
+    subprocess.run(
+        ['tar', '--use-compress-program=pigz', '-cf', str(destination), '-C', str(source), '.'],
+        check=True,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+
+def upload(source: Path, destination: str) -> None:
+    """Upload a file to GCS using gcloud, which streams it from disk.
+
+    Copies the single file rather than rsyncing its folder, as other tarballs may
+    still be being written there.
+
+    Args:
+        source: The path of the file to upload
+        destination: The GCS URL of the object to create
+    """
+    subprocess.run(
+        ['gcloud', 'storage', 'cp', '--no-user-output-enabled', str(source), destination],
+        check=True,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
