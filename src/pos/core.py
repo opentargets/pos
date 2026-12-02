@@ -423,7 +423,7 @@ def tarballs(
         'pos_step': 'tarballs',
         'pos_config_file': str(config.absolute()),
         'pos_git_branch': pos_branch,
-        'vm_pos_machine_type': 'n1-highcpu-16',
+        'vm_pos_machine_type': 'n1-highcpu-32',
     }
     for key, value in tfvar:
         tfvars_dict.update({key: value})
