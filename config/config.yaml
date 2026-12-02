@@ -10,8 +10,8 @@ scratchpad:
   database_namespace: platform2612 # e.g. platform2612
 
   # Google disk snapshot variables
-  opensearch_disk_name: platform-2612-os-6
-  opensearch_disk_snapshot_name: platform-2612-os-6
+  opensearch_disk_name: platform-2612-os-4
+  opensearch_disk_snapshot_name: platform-2612-os-4
   clickhouse_disk_name: platform-2612-ch-6
   clickhouse_disk_snapshot_name: platform-2612-ch-6
   # Compact disks (size in GB): the data is rsynced to these smaller disks and they are snapshotted
